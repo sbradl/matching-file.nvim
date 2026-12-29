@@ -14,10 +14,10 @@
 --- Fields for the `same_directory` strategy:
 ---@field to? string Replacement applied to `from` via `gsub` (e.g. `foo.ts` -> `foo.spec.ts`).
 ---
---- Fields for the `project` strategy:
+--- Fields for the `project` strategy (each project-directory suffix may be a list of alternatives):
 ---@field projectfilepattern? string Lua pattern identifying the project-root marker file (e.g. `".*%.csproj$"`).
----@field projectsuffix1? string One project-directory suffix (e.g. `".Test"`).
----@field projectsuffix2? string The counterpart project-directory suffix (e.g. `""`).
+---@field projectsuffix1? string|string[] One project-directory suffix (e.g. `".Test"`).
+---@field projectsuffix2? string|string[] The counterpart project-directory suffix (e.g. `""`).
 ---@field suffix1? string Filename suffix paired with `projectsuffix1` (e.g. `"Test.cs"`).
 ---@field suffix2? string Filename suffix paired with `projectsuffix2` (e.g. `".cs"`).
 

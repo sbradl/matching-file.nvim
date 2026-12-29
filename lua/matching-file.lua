@@ -27,7 +27,24 @@ function M.strategies.same_directory(file, matcher)
 end
 
 local function ends_with(string, suffix)
-	return string:sub(-#suffix) == suffix
+	return suffix == "" or string:sub(-#suffix) == suffix
+end
+
+---@param suffix string|string[]
+---@return string[]
+local function as_list(suffix)
+	return type(suffix) == "table" and suffix or { suffix }
+end
+
+---@param string string
+---@param suffixes string[]
+---@return string? suffix The first of `suffixes` that `string` ends with.
+local function find_suffix(string, suffixes)
+	for _, suffix in ipairs(suffixes) do
+		if ends_with(string, suffix) then
+			return suffix
+		end
+	end
 end
 
 ---@type matching-file.Strategy
@@ -40,28 +57,38 @@ function M.strategies.project(file, matcher)
 		return
 	end
 
-	local directorystructure = vim.fs.relpath(projectdir, file)
-	local projectsuffix = ""
-	local newprojectsuffix = ""
-	local filesuffix = ""
-	local newfilesuffix = ""
+	local projectsuffixes, newprojectsuffixes = as_list(matcher.projectsuffix1), as_list(matcher.projectsuffix2)
+	local filesuffix, newfilesuffix = matcher.suffix1, matcher.suffix2
+	local projectsuffix = find_suffix(projectdir, projectsuffixes)
 
-	if ends_with(projectdir, matcher.projectsuffix1) then
-		projectsuffix = matcher.projectsuffix1
-		newprojectsuffix = matcher.projectsuffix2
-		filesuffix = matcher.suffix1
-		newfilesuffix = matcher.suffix2
-	else
-		projectsuffix = matcher.projectsuffix2
-		newprojectsuffix = matcher.projectsuffix1
-		filesuffix = matcher.suffix2
-		newfilesuffix = matcher.suffix1
+	if not projectsuffix then
+		projectsuffixes, newprojectsuffixes = newprojectsuffixes, projectsuffixes
+		filesuffix, newfilesuffix = newfilesuffix, filesuffix
+		projectsuffix = find_suffix(projectdir, projectsuffixes) or ""
 	end
 
-	local matchingprojectdir = projectdir:sub(1, #projectdir - #projectsuffix) .. newprojectsuffix
-	local targetfile = vim.fs.joinpath(matchingprojectdir, directorystructure)
+	local relativefile = vim.fs.relpath(projectdir, file)
+	local projectbase = projectdir:sub(1, #projectdir - #projectsuffix)
+	local newrelativefile = relativefile:sub(1, #relativefile - #filesuffix) .. newfilesuffix
+	local fallback, fallback_in_existing_project
 
-	return targetfile:sub(1, #targetfile - #filesuffix) .. newfilesuffix
+	-- Prefer a file that exists, then a project that exists, then the first suffix.
+	for _, newprojectsuffix in ipairs(newprojectsuffixes) do
+		local newprojectdir = projectbase .. newprojectsuffix
+		local target = vim.fs.joinpath(newprojectdir, newrelativefile)
+
+		if vim.fn.filereadable(target) == 1 then
+			return target
+		end
+
+		fallback = fallback or target
+
+		if vim.fn.isdirectory(newprojectdir) == 1 then
+			fallback_in_existing_project = fallback_in_existing_project or target
+		end
+	end
+
+	return fallback_in_existing_project or fallback
 end
 
 ---@type matching-file.Matcher[]
@@ -75,7 +102,7 @@ local default_matchers = {
 		from = "%.cs$",
 		strategy = "project",
 		projectfilepattern = ".*%.csproj$",
-		projectsuffix1 = ".Test",
+		projectsuffix1 = { ".Test", ".Tests" },
 		projectsuffix2 = "",
 		suffix1 = "Test.cs",
 		suffix2 = ".cs",

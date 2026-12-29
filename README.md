@@ -36,12 +36,12 @@ require("matching-file").setup({
     { from = "%.spec%.ts$", to = ".ts", strategy = "same_directory" },
     { from = "%.ts$", to = ".spec.ts", strategy = "same_directory" },
 
-    -- Jump to a sibling project directory (e.g. C# Project/ <-> Project.Test/).
+    -- Jump to a sibling project directory (e.g. C# Project/ <-> Project.Test/ or Project.Tests/).
     {
       from = "%.cs$",
       strategy = "project",
       projectfilepattern = ".*%.csproj$",
-      projectsuffix1 = ".Test",
+      projectsuffix1 = { ".Test", ".Tests" },
       projectsuffix2 = "",
       suffix1 = "Test.cs",
       suffix2 = ".cs",
@@ -57,3 +57,5 @@ Built-in strategies:
   `projectfilepattern`), swaps the project-directory suffix
   (`projectsuffix1`/`projectsuffix2`) and the filename suffix
   (`suffix1`/`suffix2`), preserving the relative directory structure.
+  Each project-directory suffix is a string or a list of alternatives; an existing file is
+  preferred, then an existing project directory, then the first alternative.
