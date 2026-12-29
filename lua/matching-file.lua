@@ -58,29 +58,40 @@ function M.strategies.project(file, matcher)
 	end
 
 	local projectsuffixes, newprojectsuffixes = as_list(matcher.projectsuffix1), as_list(matcher.projectsuffix2)
-	local filesuffix, newfilesuffix = matcher.suffix1, matcher.suffix2
+	local filesuffixes, newfilesuffixes = as_list(matcher.suffix1), as_list(matcher.suffix2)
 	local projectsuffix = find_suffix(projectdir, projectsuffixes)
 
 	if not projectsuffix then
 		projectsuffixes, newprojectsuffixes = newprojectsuffixes, projectsuffixes
-		filesuffix, newfilesuffix = newfilesuffix, filesuffix
+		filesuffixes, newfilesuffixes = newfilesuffixes, filesuffixes
 		projectsuffix = find_suffix(projectdir, projectsuffixes) or ""
 	end
 
 	local relativefile = vim.fs.relpath(projectdir, file)
+	local filesuffix = find_suffix(relativefile, filesuffixes)
+
+	if not filesuffix then
+		return
+	end
+
 	local projectbase = projectdir:sub(1, #projectdir - #projectsuffix)
-	local newrelativefile = relativefile:sub(1, #relativefile - #filesuffix) .. newfilesuffix
+	local filebase = relativefile:sub(1, #relativefile - #filesuffix)
 	local fallback, fallback_in_existing_project
 
-	-- Prefer a file that exists, then a project that exists, then the first suffix.
-	for _, newprojectsuffix in ipairs(newprojectsuffixes) do
+	-- Prefer a file that exists, then a project that exists, then the first project suffix.
+	-- A missing file gets the file suffix at the same position as its project suffix.
+	for i, newprojectsuffix in ipairs(newprojectsuffixes) do
 		local newprojectdir = projectbase .. newprojectsuffix
-		local target = vim.fs.joinpath(newprojectdir, newrelativefile)
 
-		if vim.fn.filereadable(target) == 1 then
-			return target
+		for _, newfilesuffix in ipairs(newfilesuffixes) do
+			local candidate = vim.fs.joinpath(newprojectdir, filebase .. newfilesuffix)
+
+			if vim.fn.filereadable(candidate) == 1 then
+				return candidate
+			end
 		end
 
+		local target = vim.fs.joinpath(newprojectdir, filebase .. (newfilesuffixes[i] or newfilesuffixes[1]))
 		fallback = fallback or target
 
 		if vim.fn.isdirectory(newprojectdir) == 1 then
@@ -104,7 +115,7 @@ local default_matchers = {
 		projectfilepattern = ".*%.csproj$",
 		projectsuffix1 = { ".Test", ".Tests" },
 		projectsuffix2 = "",
-		suffix1 = "Test.cs",
+		suffix1 = { "Test.cs", "Tests.cs" },
 		suffix2 = ".cs",
 	},
 }

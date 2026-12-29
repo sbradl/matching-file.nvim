@@ -43,7 +43,7 @@ require("matching-file").setup({
       projectfilepattern = ".*%.csproj$",
       projectsuffix1 = { ".Test", ".Tests" },
       projectsuffix2 = "",
-      suffix1 = "Test.cs",
+      suffix1 = { "Test.cs", "Tests.cs" },
       suffix2 = ".cs",
     },
   },
@@ -57,5 +57,7 @@ Built-in strategies:
   `projectfilepattern`), swaps the project-directory suffix
   (`projectsuffix1`/`projectsuffix2`) and the filename suffix
   (`suffix1`/`suffix2`), preserving the relative directory structure.
-  Each project-directory suffix is a string or a list of alternatives; an existing file is
+  Each suffix is a string or a list of alternatives; an existing file is
   preferred, then an existing project directory, then the first alternative.
+  A new file gets the filename suffix at the same list position as its project
+  suffix (e.g. `Project.Tests/ClassTests.cs`).
